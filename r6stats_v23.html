@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>R6 Tourney Stats</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0c0c0c;color:#fff;font-family:'Rajdhani',sans-serif;min-height:100vh}
+  ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#ff7800;border-radius:2px}
+  input,select,textarea{font-family:'Rajdhani',sans-serif}
+  .tab-btn{background:none;border:none;border-bottom:2px solid transparent;color:#555;font-size:11px;font-family:'Rajdhani',sans-serif;text-transform:uppercase;letter-spacing:2px;font-weight:700;padding:13px 16px;cursor:pointer;transition:all .2s;margin-bottom:-1px;white-space:nowrap}
+  .tab-btn.active{color:#ff7800;border-bottom-color:#ff7800}
+  .rh{transition:background .15s}
+  .rh:hover{background:rgba(255,120,0,0.06)!important;cursor:pointer}
+  .pcard{background:#141414;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;transition:border-color .2s,box-shadow .2s;cursor:pointer}
+  .pcard:hover{border-color:rgba(255,120,0,0.45)!important;box-shadow:0 0 18px rgba(255,120,0,0.07)}
+  .edit-btn{opacity:0;transition:opacity .15s}
+  .rh:hover .edit-btn{opacity:1}
+  .btn{border-radius:6px;padding:9px 18px;font-size:12px;font-family:'Rajdhani',sans-serif;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;cursor:pointer;border:none;transition:opacity .15s}
+  .btn:hover{opacity:.85}
+  .btn-primary{background:linear-gradient(135deg,#ff7800,#e05000);color:#fff}
+  .btn-ghost{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12)!important;color:#ccc}
+  .btn-danger{background:rgba(255,60,60,0.18);border:1px solid rgba(255,60,60,0.35)!important;color:#ff6060}
+  .btn-sm{padding:5px 11px;font-size:10px}
+  .finput{width:100%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:9px 12px;color:#fff;font-size:14px;outline:none;transition:border-color .2s}
+  .finput:focus{border-color:rgba(255,120,0,0.6)}
+  .flabel{display:block;color:#888;font-size:10px;text-transform:uppercase;letter-spacing:2px;margin-bottom:5px}
+  .fgroup{margin-bottom:12px}
+  .fselect{width:100%;background:#1e1e1e;border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:9px 12px;color:#fff;font-size:14px;outline:none;cursor:pointer}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.88);display:flex;align-items:center;justify-content:center;z-index:100}
+  .modal{background:#141414;border:1px solid rgba(255,120,0,0.3);border-radius:12px;padding:28px;width:94%;max-height:88vh;overflow-y:auto;box-shadow:0 0 60px rgba(255,120,0,0.1)}
+  .modal-sm{max-width:460px}
+  .modal-lg{max-width:760px}
+  .section-label{font-size:10px;color:#ff7800;letter-spacing:3px;text-transform:uppercase;font-weight:700;margin-bottom:10px;margin-top:18px;border-left:2px solid #ff7800;padding-left:8px}
+  .stat-badge{display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:7px 10px;min-width:56px}
+  .stat-badge.accent{background:rgba(255,120,0,0.12);border-color:rgba(255,120,0,0.4)}
+  .stat-badge .val{font-size:15px;font-weight:800;color:#fff;letter-spacing:1px}
+  .stat-badge.accent .val{color:#ff7800}
+  .stat-badge .lbl{font-size:9px;color:#777;text-transform:uppercase;letter-spacing:1.5px;margin-top:2px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .admin-badge{background:rgba(255,120,0,0.15);border:1px solid rgba(255,120,0,0.35);border-radius:4px;padding:3px 10px;font-size:10px;color:#ff7800;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+  .hidden{display:none!important}
+  #app{opacity:0;transition:opacity .3s}
+  #app.ready{opacity:1}
+  .search-wrap{position:relative;flex:1;max-width:260px}
+  .search-wrap input{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:7px 12px 7px 32px;color:#fff;font-size:13px;font-family:'Rajdhani',sans-serif;outline:none;width:100%;transition:border-color .2s}
+  .search-wrap input:focus{border-color:rgba(255,120,0,0.5)}
+  .search-wrap::before{content:'⌕';position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#555;font-size:15px;pointer-events:none}
+  .filter-pill{background:transparent;border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:4px 12px;font-size:10px;font-family:'Rajdhani',sans-serif;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;cursor:pointer;color:#666;transition:all .2s}
+  .filter-pill.active{background:rgba(255,120,0,0.15);border-color:rgba(255,120,0,0.5);color:#ff7800}
+  .mvp-badge{background:linear-gradient(135deg,rgba(255,180,0,0.2),rgba(255,120,0,0.1));border:1px solid rgba(255,180,0,0.4);border-radius:6px;padding:8px 14px;display:flex;align-items:center;gap:10px}
+  .op-tag{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:3px 9px;font-size:10px;font-family:'Share Tech Mono',monospace;color:#bbb;text-transform:uppercase;letter-spacing:1px}
+  .op-tag.atk{border-color:rgba(100,200,255,0.3);color:#64c8ff}
+  .op-tag.def{border-color:rgba(255,100,100,0.3);color:#ff6464}
+  .rank-chip{display:inline-block;padding:2px 8px;border-radius:3px;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+  .rank-history-line{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:11px;color:#555}
+  .rank-history-line:last-child{border-bottom:none}
+  .chart-wrap{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:12px;margin:12px 0}
+  .season-tag{display:inline-block;background:rgba(100,100,255,0.12);border:1px solid rgba(100,100,255,0.3);border-radius:3px;padding:2px 7px;font-size:9px;color:#8888ff;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+</style>
+</head>
+<body>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA9dnuBE6j5Y7vb08YX5dGyBH3m8q43XtM",
+  authDomain: "notvash-r6-tourney-stats.firebaseapp.com",
+  projectId: "notvash-r6-tourney-stats",
+  storageBucket: "notvash-r6-tourney-stats.firebasestorage.app",
+  messagingSenderId: "670115743314",
+  appId: "1:670115743314:web:0a93afa8c7f8a050c5c18b"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ── State ───────────────────────────────────────────────────
+let state = { players:[], tournaments:[], matches:[], seasons:[] };
+let isAdmin = false;
+let currentTab = "leaderboard";
+let activeModal = null;
+let lbSort = "kd";
+let timeFilter = "all";
+let searchQuery = "";
+let editTargetId = null;
+let profilePlayerId = null;
+let adminPassword = null;
+
+const EMPTY_MATCH = {playerId:"",tournamentId:"",rounds:"",kills:"",deaths:"",assists:"",plants:"",defuses:"",clutches:"",entryKills:"",entryDeaths:"",kostRounds:"",win:"true"};
+let matchForm = {...EMPTY_MATCH};
+let newPlayer = {name:"",ign:"",rank:"",favAttackers:["",""],favDefenders:["",""],statsLink:""};
+let editPlayerForm = {id:"",name:"",ign:"",rank:"",favAttackers:["",""],favDefenders:["",""],statsLink:""};
+let newTourney = {name:"",date:"",format:"5v5",season:""};
+let newSeason = {name:"",startDate:"",endDate:"",current:false};
+let importText = "";
+
+// ── Normalize (backward compat) ────────────────────────────
+function normalizeState(s) {
+  return {
+    players: (s.players||[]).map(p=>({rankHistory:[],favAttackers:["",""],favDefenders:["",""],statsLink:"",...p})),
+    tournaments: (s.tournaments||[]).map(t=>({season:"",...t})),
+    matches: s.matches||[],
+    seasons: s.seasons||[]
+  };
+}
+
+// ── Firebase helpers ────────────────────────────────────────
+async function loadData() {
+  try {
+    const snap = await getDoc(doc(db,"r6stats","main"));
+    state = snap.exists() ? normalizeState(snap.data()) : {players:[],tournaments:[],matches:[],seasons:[]};
+    const cfgSnap = await getDoc(doc(db,"r6stats","config"));
+    if(cfgSnap.exists()) adminPassword = cfgSnap.data().password||null;
+  } catch(e){console.error(e);}
+}
+
+async function saveData() {
+  try { await setDoc(doc(db,"r6stats","main"),state); } catch(e){console.error(e);}
+}
+
+async function saveConfig(pw) {
+  try { await setDoc(doc(db,"r6stats","config"),{password:pw}); adminPassword=pw; } catch(e){console.error(e);}
+}
+
+function listenLive() {
+  onSnapshot(doc(db,"r6stats","main"),(snap)=>{
+    if(snap.exists()){state=normalizeState(snap.data());render();}
+  });
+}
+
+// ── Stats calc ──────────────────────────────────────────────
+function calcStats(ms) {
+  const kills=ms.reduce((s,m)=>s+(m.kills||0),0);
+  const deaths=ms.reduce((s,m)=>s+(m.deaths||0),0);
+  const assists=ms.reduce((s,m)=>s+(m.assists||0),0);
+  const wins=ms.reduce((s,m)=>s+(m.win?1:0),0);
+  const losses=ms.length-wins;
+  const plants=ms.reduce((s,m)=>s+(m.plants||0),0);
+  const defuses=ms.reduce((s,m)=>s+(m.defuses||0),0);
+  const clutches=ms.reduce((s,m)=>s+(m.clutches||0),0);
+  const entryKills=ms.reduce((s,m)=>s+(m.entryKills||0),0);
+  const entryDeaths=ms.reduce((s,m)=>s+(m.entryDeaths||0),0);
+  const totalRounds=ms.reduce((s,m)=>s+(m.rounds||0),0);
+  const kostRounds=ms.reduce((s,m)=>s+(m.kostRounds||0),0);
+  const kd=deaths===0?kills:+(kills/deaths).toFixed(2);
+  const kost=totalRounds===0?null:Math.round((kostRounds/totalRounds)*100);
+  return {kills,deaths,assists,wins,losses,plants,defuses,clutches,entryKills,entryDeaths,totalRounds,kd,kost,gamesPlayed:ms.length};
+}
+
+function calcMVP(tournamentId) {
+  const scored = state.players.map(p=>{
+    const ms=state.matches.filter(m=>m.playerId===p.id&&m.tournamentId===tournamentId);
+    if(!ms.length) return null;
+    const st=calcStats(ms);
+    const score=(st.kd*25)+((st.kost||0)*0.4)+(st.clutches*8)+(st.plants*3)+(st.defuses*3)+(st.wins*5)-(st.deaths*1);
+    return {player:p,stats:st,score};
+  }).filter(Boolean);
+  if(!scored.length) return null;
+  return scored.sort((a,b)=>b.score-a.score)[0];
+}
+
+function getFilteredMatches() {
+  if(timeFilter==="all") return state.matches;
+  if(timeFilter==="30days") {
+    const cutoff=new Date(); cutoff.setDate(cutoff.getDate()-30);
+    const valid=new Set(state.tournaments.filter(t=>t.date&&new Date(t.date)>=cutoff).map(t=>t.id));
+    return state.matches.filter(m=>valid.has(m.tournamentId));
+  }
+  if(timeFilter.startsWith("season_")) {
+    const sid=timeFilter.replace("season_","");
+    const valid=new Set(state.tournaments.filter(t=>t.season===sid).map(t=>t.id));
+    return state.matches.filter(m=>valid.has(m.tournamentId));
+  }
+  return state.matches;
+}
+
+function kostColor(k){return k==null?"#444":k>=70?"#4ade80":k>=50?"#facc15":"#f87171";}
+
+function playerStats() {
+  const fm=getFilteredMatches();
+  return state.players.map(p=>({...p,...calcStats(fm.filter(m=>m.playerId===p.id))}));
+}
+
+function sortedStats() {
+  let ps=playerStats();
+  if(searchQuery.trim()) {
+    const q=searchQuery.toLowerCase();
+    ps=ps.filter(p=>p.ign.toLowerCase().includes(q)||p.name.toLowerCase().includes(q));
+  }
+  return [...ps].sort((a,b)=>{
+    if(lbSort==="kost") return (b.kost??-1)-(a.kost??-1);
+    if(lbSort==="kills") return b.kills-a.kills;
+    if(lbSort==="clutches") return b.clutches-a.clutches;
+    if(lbSort==="plants") return b.plants-a.plants;
+    if(lbSort==="defuses") return b.defuses-a.defuses;
+    if(lbSort==="wins") return b.wins-a.wins;
+    return b.kd-a.kd;
+  });
+}
+
+// ── Performance Chart ───────────────────────────────────────
+function perfChartSVG(playerId) {
+  const sorted=[...state.tournaments].sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  const pts=sorted.map(t=>{
+    const ms=state.matches.filter(m=>m.playerId===playerId&&m.tournamentId===t.id);
+    if(!ms.length) return null;
+    return {name:t.name.substring(0,10),date:t.date,...calcStats(ms)};
+  }).filter(Boolean);
+  if(pts.length<2) return `<div style="color:#444;text-align:center;padding:18px;font-size:11px;letter-spacing:1px">PLAY IN 2+ TOURNAMENTS TO SEE CHART</div>`;
+  const W=480,H=110,PL=28,PR=10,PT=16,PB=20;
+  const iW=W-PL-PR,iH=H-PT-PB,n=pts.length;
+  const maxKD=Math.max(...pts.map(p=>p.kd),2);
+  const x=i=>PL+(n<2?iW/2:i*iW/(n-1));
+  const y=v=>PT+iH-Math.max(0,Math.min(1,v/maxKD))*iH;
+  const linePts=pts.map((p,i)=>`${x(i)},${y(p.kd)}`).join(" ");
+  const area=`M${x(0)},${y(pts[0].kd)} ${pts.map((p,i)=>`L${x(i)},${y(p.kd)}`).join(" ")} L${x(n-1)},${PT+iH} L${x(0)},${PT+iH} Z`;
+  const gridVals=[0,maxKD/2,maxKD];
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">
+    ${gridVals.map(v=>`<line x1="${PL}" y1="${y(v)}" x2="${W-PR}" y2="${y(v)}" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+    <text x="${PL-3}" y="${y(v)+3}" fill="#444" font-size="7" font-family="Share Tech Mono" text-anchor="end">${v.toFixed(1)}</text>`).join("")}
+    <path d="${area}" fill="rgba(255,120,0,0.07)"/>
+    <polyline points="${linePts}" fill="none" stroke="#ff7800" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.kd)}" r="3.5" fill="#ff7800" stroke="#0c0c0c" stroke-width="1.5"/>
+    <text x="${x(i)}" y="${y(p.kd)-7}" fill="#ff9940" font-size="8" font-family="Share Tech Mono" text-anchor="middle">${p.kd}</text>
+    <text x="${x(i)}" y="${H-4}" fill="#444" font-size="7" font-family="Rajdhani" text-anchor="middle">${p.name}</text>`).join("")}
+  </svg>`;
+}
+
+// ── HTML helpers ────────────────────────────────────────────
+function badge(label,val,accent=false){return `<div class="stat-badge${accent?" accent":"'}"><span class="val">${val}</span><span class="lbl">${label}</span></div>`;}
+function btn(label,cls,onclick,style=""){return `<button class="btn ${cls}" onclick="${onclick}" style="${style}">${label}</button>`;}
+function fgroup(label,html){return `<div class="fgroup"><label class="flabel">${label}</label>${html}</div>`;}
+function finput(id,type="text",placeholder="",value="",extra=""){return `<input class="finput" id="${id}" type="${type}" placeholder="${placeholder}" value="${escHtml(String(value||""))}" ${extra} oninput="formUpdate('${id}',this.value)"/>`;}
+function fselect(id,options,selected=""){const opts=options.map(([v,l])=>`<option value="${v}"${v===selected?" selected":""}>${l}</option>`).join("");return `<select class="fselect" id="${id}" onchange="formUpdate('${id}',this.value)">${opts}</select>`;}
+function escHtml(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function sectionLabel(t){return `<div class="section-label">${t}</div>`;}
+
+const RANK_COLORS={Copper:"#b45309",Bronze:"#cd7f32",Silver:"#94a3b8",Gold:"#eab308",Platinum:"#67e8f9",Emerald:"#4ade80",Diamond:"#a78bfa",Champion:"#f97316"};
+function rankChip(r){if(!r)return "";const c=RANK_COLORS[r]||"#888";return `<span class="rank-chip" style="color:${c};background:${c}22;border:1px solid ${c}55">◆ ${r}</span>`;}
+
+const ATKS=["Sledge","Thatcher","Ash","Thermite","Twitch","Montagne","Glaz","Fuze","Blitz","IQ","Buck","Blackbeard","Capitão","Hibana","Jackal","Ying","Zofia","Dokkaebi","Lion","Finka","Maverick","Nomad","Gridlock","Nokk","Amaru","Kali","Iana","Zero","Flores","Ace","Osa","Sens","Grim","Brava","Ram","Deimos","Striker","Sentry"];
+const DEFS=["Smoke","Mute","Castle","Pulse","Doc","Rook","Kapkan","Jäger","Bandit","Frost","Valkyrie","Caveira","Echo","Maestro","Alibi","Vigil","Ela","Lesion","Mozzie","Warden","Goyo","Wamai","Oryx","Melusi","Aruni","Thunderbird","Solis","Fenrir","Tubarão","Thorn","Skopos"];
+
+// ── Form helpers ────────────────────────────────────────────
+window.formUpdate=function(id,val){
+  if(id in matchForm)matchForm[id]=val;
+  if(id in newTourney)newTourney[id]=val;
+  if(id==="importTextArea")importText=val;
+  if(id==="loginPw")window._loginPw=val;
+  if(id==="newPw")window._newPw=val;
+  if(id==="searchQ"){searchQuery=val;render();}
+  if(id==="np_name")newPlayer.name=val;
+  if(id==="np_ign")newPlayer.ign=val;
+  if(id==="np_rank")newPlayer.rank=val;
+  if(id==="np_statsLink")newPlayer.statsLink=val;
+  if(id==="ep_name")editPlayerForm.name=val;
+  if(id==="ep_ign")editPlayerForm.ign=val;
+  if(id==="ep_rank")editPlayerForm.rank=val;
+  if(id==="ep_statsLink")editPlayerForm.statsLink=val;
+  if(id==="ns_name")newSeason.name=val;
+  if(id==="ns_startDate")newSeason.startDate=val;
+  if(id==="ns_endDate")newSeason.endDate=val;
+};
+
+window.updateOp=function(form,type,idx,val){
+  if(form==="new"){if(type==="atk")newPlayer.favAttackers[idx]=val;else newPlayer.favDefenders[idx]=val;}
+  else{if(type==="atk")editPlayerForm.favAttackers[idx]=val;else editPlayerForm.favDefenders[idx]=val;}
+};
+
+// ── Actions ─────────────────────────────────────────────────
+window.setTab=function(t){currentTab=t;searchQuery="";render();};
+window.setSort=function(s){lbSort=s;render();};
+window.setTimeFilter=function(f){timeFilter=f;render();};
+window.openModal=function(m,extra){
+  if(m==="match")matchForm={...EMPTY_MATCH};
+  if(m==="editMatch"&&extra){
+    const match=state.matches.find(x=>x.id===extra);
+    if(match){editTargetId=extra;matchForm={playerId:match.playerId,tournamentId:match.tournamentId,rounds:String(match.rounds||""),kills:String(match.kills||""),deaths:String(match.deaths||""),assists:String(match.assists||""),plants:String(match.plants||""),defuses:String(match.defuses||""),clutches:String(match.clutches||""),entryKills:String(match.entryKills||""),entryDeaths:String(match.entryDeaths||""),kostRounds:String(match.kostRounds||""),win:match.win?"true":"false"};}
+  }
+  if(m==="profile"&&extra)profilePlayerId=extra;
+  if(m==="editPlayer"&&extra){
+    const p=state.players.find(x=>x.id===extra);
+    if(p)editPlayerForm={id:p.id,name:p.name,ign:p.ign,rank:p.rank||"",favAttackers:[...(p.favAttackers||["",""])],favDefenders:[...(p.favDefenders||["",""])],statsLink:p.statsLink||""};
+  }
+  if(m==="addPlayer")newPlayer={name:"",ign:"",rank:"",favAttackers:["",""],favDefenders:["",""],statsLink:""};
+  if(m==="addSeason")newSeason={name:"",startDate:"",endDate:"",current:false};
+  activeModal=m;render();
+};
+window.closeModal=function(){activeModal=null;render();};
+
+window.doLogin=async function(){
+  const pw=window._loginPw||"";
+  if(!adminPassword){alert("No password set.");return;}
+  if(pw===adminPassword){isAdmin=true;activeModal=null;render();}
+  else document.getElementById("loginError").textContent="Wrong password.";
+};
+window.doSetup=async function(){
+  const pw=window._newPw||"";
+  if(pw.length<4){document.getElementById("setupError").textContent="Min 4 characters.";return;}
+  await saveConfig(pw);isAdmin=true;activeModal=null;render();
+};
+window.logout=function(){isAdmin=false;render();};
+
+window.addPlayer=async function(){
+  const{name,ign,rank,favAttackers,favDefenders,statsLink}=newPlayer;
+  if(!name.trim()||!ign.trim())return;
+  state.players.push({id:Date.now().toString(),name:name.trim(),ign:ign.trim(),rank,rankHistory:[],favAttackers:[...favAttackers],favDefenders:[...favDefenders],statsLink:statsLink.trim()});
+  await saveData();activeModal=null;render();
+};
+
+window.saveEditPlayer=async function(){
+  const{id,name,ign,rank,favAttackers,favDefenders,statsLink}=editPlayerForm;
+  if(!name.trim()||!ign.trim())return;
+  state.players=state.players.map(p=>{
+    if(p.id!==id)return p;
+    const rankHistory=[...(p.rankHistory||[])];
+    if(rank!==p.rank&&p.rank)rankHistory.push({rank:p.rank,changedAt:new Date().toISOString()});
+    return{...p,name:name.trim(),ign:ign.trim(),rank,rankHistory,favAttackers:[...favAttackers],favDefenders:[...favDefenders],statsLink:statsLink.trim()};
+  });
+  await saveData();activeModal=null;render();
+};
+
+window.deletePlayer=async function(id){
+  if(!confirm("Delete player and all their stats?"))return;
+  state.players=state.players.filter(p=>p.id!==id);
+  state.matches=state.matches.filter(m=>m.playerId!==id);
+  await saveData();render();
+};
+
+window.addTourney=async function(){
+  const{name,date,format,season}=newTourney;
+  if(!name.trim())return;
+  state.tournaments.push({id:Date.now().toString(),name:name.trim(),date,format,season});
+  await saveData();newTourney={name:"",date:"",format:"5v5",season:""};activeModal=null;render();
+};
+window.deleteTourney=async function(id){
+  if(!confirm("Delete tournament and all its stats?"))return;
+  state.tournaments=state.tournaments.filter(t=>t.id!==id);
+  state.matches=state.matches.filter(m=>m.tournamentId!==id);
+  await saveData();render();
+};
+
+window.addMatch=async function(){
+  const{playerId,tournamentId}=matchForm;
+  if(!playerId||!tournamentId)return;
+  const entry={id:Date.now().toString(),playerId,tournamentId,rounds:parseInt(matchForm.rounds)||0,kills:parseInt(matchForm.kills)||0,deaths:parseInt(matchForm.deaths)||0,assists:parseInt(matchForm.assists)||0,plants:parseInt(matchForm.plants)||0,defuses:parseInt(matchForm.defuses)||0,clutches:parseInt(matchForm.clutches)||0,entryKills:parseInt(matchForm.entryKills)||0,entryDeaths:parseInt(matchForm.entryDeaths)||0,kostRounds:parseInt(matchForm.kostRounds)||0,win:matchForm.win==="true"};
+  state.matches.push(entry);
+  await saveData();matchForm={...EMPTY_MATCH};activeModal=null;render();
+};
+window.saveEdit=async function(){
+  const{playerId,tournamentId}=matchForm;
+  if(!playerId||!tournamentId)return;
+  state.matches=state.matches.map(m=>m.id===editTargetId?{id:editTargetId,playerId,tournamentId,rounds:parseInt(matchForm.rounds)||0,kills:parseInt(matchForm.kills)||0,deaths:parseInt(matchForm.deaths)||0,assists:parseInt(matchForm.assists)||0,plants:parseInt(matchForm.plants)||0,defuses:parseInt(matchForm.defuses)||0,clutches:parseInt(matchForm.clutches)||0,entryKills:parseInt(matchForm.entryKills)||0,entryDeaths:parseInt(matchForm.entryDeaths)||0,kostRounds:parseInt(matchForm.kostRounds)||0,win:matchForm.win==="true"}:m);
+  await saveData();editTargetId=null;activeModal=null;render();
+};
+window.deleteMatch=async function(id){
+  state.matches=state.matches.filter(m=>m.id!==id);
+  await saveData();render();
+};
+
+window.addSeason=async function(){
+  if(!newSeason.name.trim())return;
+  if(newSeason.current)state.seasons=state.seasons.map(s=>({...s,current:false}));
+  state.seasons.push({id:Date.now().toString(),name:newSeason.name.trim(),startDate:newSeason.startDate,endDate:newSeason.endDate,current:!!newSeason.current});
+  await saveData();newSeason={name:"",startDate:"",endDate:"",current:false};render();
+};
+window.deleteSeason=async function(id){
+  if(!confirm("Delete season?"))return;
+  state.seasons=state.seasons.filter(s=>s.id!==id);
+  await saveData();render();
+};
+window.setCurrentSeason=async function(id){
+  state.seasons=state.seasons.map(s=>({...s,current:s.id===id}));
+  await saveData();render();
+};
+
+window.doImport=async function(){
+  try{
+    const parsed=JSON.parse(importText);
+    if(!Array.isArray(parsed.players)||!Array.isArray(parsed.tournaments)||!Array.isArray(parsed.matches)){document.getElementById("importError").textContent="Invalid format.";return;}
+    state=normalizeState(parsed);await saveData();importText="";activeModal=null;render();
+  }catch(e){document.getElementById("importError").textContent="Invalid JSON.";}
+};
+
+// ── Match form HTML ──────────────────────────────────────────
+function matchFormHtml(){
+  const playerOpts=[["","— Select Player —"],...state.players.map(p=>[p.id,`${p.ign} (${p.name})`])];
+  const tourneyOpts=[["","— Select Tournament —"],...state.tournaments.map(t=>[t.id,t.name])];
+  const winOpts=[["true","Win ✓"],["false","Loss ✗"]];
+  return `${fgroup("Player",fselect("playerId",playerOpts,matchForm.playerId))}${fgroup("Tournament",fselect("tournamentId",tourneyOpts,matchForm.tournamentId))}${fgroup("Result",fselect("win",winOpts,matchForm.win))}${sectionLabel("Combat")}<div class="grid-3">${fgroup("Kills",finput("kills","number","0",matchForm.kills))}${fgroup("Deaths",finput("deaths","number","0",matchForm.deaths))}${fgroup("Assists",finput("assists","number","0",matchForm.assists))}${fgroup("Entry Kills",finput("entryKills","number","0",matchForm.entryKills))}${fgroup("Entry Deaths",finput("entryDeaths","number","0",matchForm.entryDeaths))}</div>${sectionLabel("Objective")}<div class="grid-3">${fgroup("Plants",finput("plants","number","0",matchForm.plants))}${fgroup("Defuses",finput("defuses","number","0",matchForm.defuses))}${fgroup("Clutches",finput("clutches","number","0",matchForm.clutches))}</div>${sectionLabel("KOST")}<div class="grid-2">${fgroup("Total Rounds",finput("rounds","number","e.g. 12",matchForm.rounds))}${fgroup("KOST Rounds",finput("kostRounds","number","e.g. 9",matchForm.kostRounds))}</div><div style="font-size:10px;color:#555;margin-top:-4px;margin-bottom:6px">Rounds with a Kill, Objective, Survival, or Trade</div>`;
+}
+
+function opInputs(form,type,vals){
+  return [0,1].map(i=>`<input class="finput" style="width:100%" list="${type}-ops" placeholder="Operator ${i+1}" value="${escHtml(vals[i]||"")}" oninput="updateOp('${form}','${type}',${i},this.value)"/>`).join("<div style='height:6px'></div>");
+}
+
+// ── RENDER ───────────────────────────────────────────────────
+function render(){
+  const app=document.getElementById("app");
+  const SORT_OPTIONS=[["kd","K/D"],["kost","KOST"],["kills","Kills"],["clutches","Clutches"],["plants","Plants"],["defuses","Defuses"],["wins","Wins"]];
+  const TABS=["leaderboard","players","tournaments","log stats"];
+  const RANK_OPTS=[["","— Rank —"],...["Copper","Bronze","Silver","Gold","Platinum","Emerald","Diamond","Champion"].map(r=>[r,r])];
+  const currentSeason=state.seasons.find(s=>s.current);
+
+  // Datalists for operators
+  const datalists=`<datalist id="atk-ops">${ATKS.map(o=>`<option value="${o}">`).join("")}</datalist><datalist id="def-ops">${DEFS.map(o=>`<option value="${o}">`).join("")}</datalist>`;
+
+  // Header
+  const header=`<div style="background:#0f0f0f;border-bottom:1px solid rgba(255,120,0,0.2);padding:14px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:38px;height:38px;background:linear-gradient(135deg,#ff7800,#e05000);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900;box-shadow:0 0 18px rgba(255,120,0,0.3)">⬡</div>
+      <div>
+        <div style="font-size:19px;font-weight:700;letter-spacing:4px;text-transform:uppercase;line-height:1">R6 TOURNEY</div>
+        <div style="font-size:9px;color:#ff7800;letter-spacing:3px;text-transform:uppercase">STATS TRACKER${currentSeason?` · <span style="color:#8888ff">${escHtml(currentSeason.name)}</span>`:""}</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      ${isAdmin
+        ?`<span class="admin-badge">⚙ Admin</span>${btn("Seasons","btn-ghost btn-sm","openModal('seasons')")}${btn("Import/Export","btn-ghost btn-sm","openModal('importExport')")}${btn("+ Player","btn-primary btn-sm","openModal('addPlayer')")}${btn("+ Tourney","btn-primary btn-sm","openModal('tourney')")}${btn("Logout","btn-ghost btn-sm","logout()")}`
+        :btn("Admin Login","btn-ghost btn-sm","openModal('login')")}
+      ${["Players","Tourneys","Entries"].map((l,i)=>`<div style="text-align:right"><div style="font-size:9px;color:#555;letter-spacing:2px;text-transform:uppercase">${l}</div><div style="font-size:18px;font-weight:700;color:#ff7800;line-height:1">${[state.players.length,state.tournaments.length,state.matches.length][i]}</div></div>`).join("")}
+    </div>
+  </div>`;
+
+  // Tabs
+  const tabs=`<div style="display:flex;border-bottom:1px solid rgba(255,255,255,0.06);padding:0 24px;overflow-x:auto">${TABS.map(t=>`<button class="tab-btn${currentTab===t?" active":""}" onclick="setTab('${t}')">${t}</button>`).join("")}</div>`;
+
+  let content="";
+  const stats=sortedStats();
+
+  // ── Leaderboard ──
+  if(currentTab==="leaderboard"){
+    const sortBtns=SORT_OPTIONS.map(([v,l])=>`<button onclick="setSort('${v}')" class="filter-pill${lbSort===v?" active":""}">${l}</button>`).join("");
+    const timeFilters=[
+      ["all","All Time"],
+      ["30days","Last 30 Days"],
+      ...(currentSeason?[["season_"+currentSeason.id,"This Season"]]:[]),
+      ...state.seasons.filter(s=>!s.current).map(s=>["season_"+s.id,escHtml(s.name)])
+    ];
+    const timeBtns=timeFilters.map(([v,l])=>`<button onclick="setTimeFilter('${v}')" class="filter-pill${timeFilter===v?" active":""}">${l}</button>`).join("");
+    const rows=stats.length===0
+      ?`<div style="text-align:center;padding:70px 0;color:#333"><div style="font-size:40px">⬡</div><div style="margin-top:10px;font-size:14px;letter-spacing:2px">${searchQuery?"NO RESULTS":"NO PLAYERS YET"}</div></div>`
+      :`<div style="border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.07);overflow-x:auto">
+        <div style="display:grid;grid-template-columns:40px 1fr 90px 65px 70px 75px 65px 65px 65px 65px 75px;background:rgba(255,120,0,0.08);padding:10px 16px;border-bottom:1px solid rgba(255,120,0,0.2);min-width:760px">
+          ${["#","PLAYER","RANK","K/D","KILLS","KOST","PLANTS","DEFUSE","CLUTCH","W/L",""].map((h,i)=>`<div style="font-size:9px;color:#ff7800;letter-spacing:2px;font-weight:700;text-align:${i<2?"left":"center"}">${h}</div>`).join("")}
+        </div>
+        ${stats.map((p,i)=>`<div class="rh" onclick="openModal('profile','${p.id}')" style="display:grid;grid-template-columns:40px 1fr 90px 65px 70px 75px 65px 65px 65px 65px 75px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.04);background:${i===0?"rgba(255,120,0,0.04)":"transparent"};min-width:760px">
+          <div style="font-size:15px;font-weight:800;color:${i===0?"#ff7800":i===1?"#aaa":i===2?"#cd7f32":"#333"}">${i===0?"⬡":i+1}</div>
+          <div><div style="font-weight:700;font-size:14px">${escHtml(p.ign)}</div><div style="font-size:10px;color:#555">${escHtml(p.name)} · ${p.gamesPlayed}G · ${p.totalRounds}R</div></div>
+          <div style="display:flex;align-items:center">${rankChip(p.rank)}</div>
+          <div style="text-align:center;font-size:15px;font-weight:800;color:${p.kd>=1?"#4ade80":"#f87171"}">${p.kd}</div>
+          <div style="text-align:center;font-size:13px;font-weight:600;color:#ccc">${p.kills}</div>
+          <div style="text-align:center;font-size:13px;font-weight:700;color:${kostColor(p.kost)}">${p.kost!=null?p.kost+"%":"—"}</div>
+          <div style="text-align:center;font-size:13px;color:#ccc">${p.plants}</div>
+          <div style="text-align:center;font-size:13px;color:#ccc">${p.defuses}</div>
+          <div style="text-align:center;font-size:13px;font-weight:700;color:${p.clutches>0?"#c084fc":"#ccc"}">${p.clutches}</div>
+          <div style="text-align:center;font-size:11px"><span style="color:#4ade80">${p.wins}W</span><span style="color:#333">/</span><span style="color:#f87171">${p.losses}L</span></div>
+          <div></div>
+        </div>`).join("")}
+      </div>`;
+    content=`<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:12px">
+      <div><h2 style="font-size:24px;font-weight:700;letter-spacing:3px;text-transform:uppercase">Leaderboard</h2><div style="font-size:10px;color:#555;letter-spacing:2px">CLICK A ROW FOR PLAYER PROFILE</div></div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+      <div class="search-wrap"><input type="text" placeholder="Search player..." value="${escHtml(searchQuery)}" oninput="formUpdate('searchQ',this.value)"/></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${timeBtns}</div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">${sortBtns}</div>
+    ${rows}`;
+  }
+
+  // ── Players ──
+  else if(currentTab==="players"){
+    let filtered=playerStats();
+    if(searchQuery.trim()){const q=searchQuery.toLowerCase();filtered=filtered.filter(p=>p.ign.toLowerCase().includes(q)||p.name.toLowerCase().includes(q));}
+    const cards=filtered.length===0
+      ?`<div style="text-align:center;padding:70px 0;color:#333"><div style="font-size:40px">👤</div><div style="margin-top:10px;font-size:14px;letter-spacing:2px">${searchQuery?"NO RESULTS":"NO PLAYERS REGISTERED"}</div></div>`
+      :`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">${filtered.map(p=>`
+        <div class="pcard" onclick="openModal('profile','${p.id}')">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+            <div><div style="font-size:17px;font-weight:700">${escHtml(p.ign)}</div><div style="font-size:11px;color:#555">${escHtml(p.name)}</div></div>
+            <div style="display:flex;gap:6px;align-items:center">
+              ${isAdmin?`<button onclick="event.stopPropagation();openModal('editPlayer','${p.id}')" style="background:rgba(255,120,0,0.12);border:1px solid rgba(255,120,0,0.3);border-radius:4px;color:#ff7800;cursor:pointer;font-size:9px;padding:3px 8px;font-family:Rajdhani,sans-serif;font-weight:700;letter-spacing:1px">EDIT</button>`:""}
+              ${isAdmin?`<button onclick="event.stopPropagation();deletePlayer('${p.id}')" style="background:none;border:none;color:#333;cursor:pointer;font-size:14px">✕</button>`:""}
+            </div>
+          </div>
+          ${p.rank?`<div style="margin-bottom:8px">${rankChip(p.rank)}</div>`:""}
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">${badge("K/D",p.kd,true)}${badge("KOST",p.kost!=null?p.kost+"%":"—")}${badge("Plants",p.plants)}${badge("Clutch",p.clutches)}${badge("W/L",p.wins+"/"+p.losses)}</div>
+          ${(p.favAttackers&&(p.favAttackers[0]||p.favAttackers[1]))||(p.favDefenders&&(p.favDefenders[0]||p.favDefenders[1]))?`<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${(p.favAttackers||[]).filter(Boolean).map(o=>`<span class="op-tag atk">⚔ ${escHtml(o)}</span>`).join("")}${(p.favDefenders||[]).filter(Boolean).map(o=>`<span class="op-tag def">🛡 ${escHtml(o)}</span>`).join("")}</div>`:""}
+          <div style="margin-top:8px;font-size:10px;color:#444;border-top:1px solid rgba(255,255,255,0.05);padding-top:8px">Click for full stats & history →</div>
+        </div>`).join("")}</div>`;
+    content=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+      <div><h2 style="font-size:24px;font-weight:700;letter-spacing:3px;text-transform:uppercase">Players</h2><div style="font-size:10px;color:#555;letter-spacing:2px">${state.players.length} REGISTERED</div></div>
+      ${isAdmin?btn("+ Add Player","btn-primary","openModal('addPlayer')"):""}
+    </div>
+    <div style="margin-bottom:16px"><div class="search-wrap"><input type="text" placeholder="Search player..." value="${escHtml(searchQuery)}" oninput="formUpdate('searchQ',this.value)"/></div></div>
+    ${cards}`;
+  }
+
+  // ── Tournaments ──
+  else if(currentTab==="tournaments"){
+    const seasonOpts=[["","No Season"],...state.seasons.map(s=>[s.id,s.name])];
+    const tlist=state.tournaments.length===0
+      ?`<div style="text-align:center;padding:70px 0;color:#333"><div style="font-size:40px">🏆</div><div style="margin-top:10px;font-size:14px;letter-spacing:2px">NO TOURNAMENTS YET</div></div>`
+      :state.tournaments.map(t=>{
+          const tms=state.matches.filter(m=>m.tournamentId===t.id);
+          const mvp=calcMVP(t.id);
+          const season=state.seasons.find(s=>s.id===t.season);
+          return `<div style="background:#141414;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px 20px;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:${mvp?"12px":"0"}">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                  <div style="font-size:17px;font-weight:700">${escHtml(t.name)}</div>
+                  ${season?`<span class="season-tag">${escHtml(season.name)}</span>`:""}
+                </div>
+                <div style="font-size:10px;color:#555;letter-spacing:1px">${t.format} · ${t.date||"No date"} · ${new Set(tms.map(m=>m.playerId)).size} players · ${tms.length} entries</div>
+              </div>
+              ${isAdmin?`<button onclick="deleteTourney('${t.id}')" style="background:none;border:none;color:#333;cursor:pointer;font-size:14px">✕</button>`:""}
+            </div>
+            ${mvp?`<div class="mvp-badge">
+              <div style="font-size:18px">🏅</div>
+              <div>
+                <div style="font-size:9px;color:#eab308;letter-spacing:2px;font-weight:700;text-transform:uppercase">MVP</div>
+                <div style="font-size:14px;font-weight:700">${escHtml(mvp.player.ign)}</div>
+                <div style="font-size:10px;color:#888">${mvp.stats.kd} K/D · ${mvp.stats.kost!=null?mvp.stats.kost+"% KOST":""} · ${mvp.stats.kills}K / ${mvp.stats.deaths}D · ${mvp.stats.clutches} clutch${mvp.stats.clutches!==1?"es":""}</div>
+              </div>
+              <div style="margin-left:auto;text-align:right"><div style="font-size:9px;color:#555">SCORE</div><div style="font-size:18px;font-weight:800;color:#eab308">${mvp.score.toFixed(0)}</div></div>
+            </div>`:""}
+          </div>`;
+        }).join("");
+    content=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div><h2 style="font-size:24px;font-weight:700;letter-spacing:3px;text-transform:uppercase">Tournaments</h2><div style="font-size:10px;color:#555;letter-spacing:2px">${state.tournaments.length} TOTAL</div></div>
+      ${isAdmin?btn("+ Add Tournament","btn-primary","openModal('tourney')"):""}
+    </div><div style="display:flex;flex-direction:column;gap:10px">${tlist}</div>`;
+  }
+
+  // ── Log Stats ──
+  else if(currentTab==="log stats"){
+    const logTable=state.matches.length===0
+      ?`<div style="text-align:center;padding:70px 0;color:#333"><div style="font-size:40px">📊</div><div style="margin-top:10px;font-size:14px;letter-spacing:2px">NO STATS LOGGED YET</div></div>`
+      :`<div style="border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.07);overflow-x:auto">
+        <div style="display:grid;grid-template-columns:1fr 1fr 48px 48px 48px 56px 56px 48px 56px 62px${isAdmin?" 80px":""};background:rgba(255,120,0,0.08);padding:10px 14px;border-bottom:1px solid rgba(255,120,0,0.2);min-width:${isAdmin?"740px":"660px"}">
+          ${["PLAYER","TOURNEY","RDS","K","D","PLANTS","DEFUSE","EK","CLUTCH","RESULT",...(isAdmin?["ACTIONS"]:[])].map(h=>`<div style="font-size:9px;color:#ff7800;letter-spacing:2px;font-weight:700;text-align:${h==="PLAYER"||h==="TOURNEY"?"left":"center"}">${h}</div>`).join("")}
+        </div>
+        ${[...state.matches].reverse().map(m=>{
+          const pl=state.players.find(p=>p.id===m.playerId);
+          const tr=state.tournaments.find(t=>t.id===m.tournamentId);
+          return `<div class="rh" style="display:grid;grid-template-columns:1fr 1fr 48px 48px 48px 56px 56px 48px 56px 62px${isAdmin?" 80px":""};padding:11px 14px;border-bottom:1px solid rgba(255,255,255,0.04);min-width:${isAdmin?"740px":"660px"}">
+            <div style="font-size:13px;font-weight:600">${pl?escHtml(pl.ign):"?"}</div>
+            <div style="font-size:12px;color:#777">${tr?escHtml(tr.name):"?"}</div>
+            ${[m.rounds,m.kills,m.deaths,m.plants,m.defuses,m.entryKills,m.clutches].map(v=>`<div style="text-align:center;font-size:13px;color:#bbb">${v||0}</div>`).join("")}
+            <div style="text-align:center;font-size:11px;font-weight:700;color:${m.win?"#4ade80":"#f87171"}">${m.win?"WIN":"LOSS"}</div>
+            ${isAdmin?`<div style="display:flex;gap:6px;justify-content:center;align-items:center">
+              <button class="edit-btn" onclick="openModal('editMatch','${m.id}')" style="background:rgba(255,120,0,0.15);border:1px solid rgba(255,120,0,0.3);border-radius:4px;color:#ff7800;cursor:pointer;font-size:9px;padding:3px 7px;font-family:Rajdhani,sans-serif;font-weight:700;letter-spacing:1px">EDIT</button>
+              <button onclick="deleteMatch('${m.id}')" style="background:none;border:none;color:#333;cursor:pointer;font-size:13px">✕</button>
+            </div>`:""}
+          </div>`;
+        }).join("")}
+      </div>`;
+    content=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div><h2 style="font-size:24px;font-weight:700;letter-spacing:3px;text-transform:uppercase">Log Stats</h2><div style="font-size:10px;color:#555;letter-spacing:2px">${state.matches.length} ENTRIES${isAdmin?" · HOVER ROW TO EDIT":""}</div></div>
+      ${isAdmin?btn("+ Log Match Stats","btn-primary","openModal('match')"):""}
+    </div>${logTable}`;
+  }
+
+  // ── Modals ───────────────────────────────────────────────
+  let modal="";
+
+  if(activeModal==="login"){
+    modal=`<div class="overlay" onclick="closeModal()"><div class="modal modal-sm" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2 style="font-size:19px;font-weight:700;letter-spacing:2px;text-transform:uppercase">Admin Login</h2><button onclick="closeModal()" style="background:none;border:none;color:#888;font-size:20px;cursor:pointer">✕</button></div>
+      ${!adminPassword?`<div style="font-size:13px;color:#888;margin-bottom:16px">No password set. <a href="#" onclick="openModal('setup')" style="color:#ff7800">Set one up</a>.</div>`:""}
+      <div class="fgroup"><label class="flabel">Password</label><input class="finput" type="password" placeholder="Enter password" oninput="formUpdate('loginPw',this.value)"/></div>
+      <div id="loginError" style="font-size:11px;color:#f87171;margin-top:-4px;margin-bottom:8px"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px">${btn("Cancel","btn-ghost","closeModal()")}${btn("Login","btn-primary","doLogin()")}</div>
+    </div></div>`;
+  }
+
+  else if(activeModal==="setup"){
+    modal=`<div class="overlay" onclick="closeModal()"><div class="modal modal-sm" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2 style="font-size:19px;font-weight:700;letter-spacing:2px;text-transform:uppercase">Set Admin Password</h2><button onclick="closeModal()" style="background:none;border:none;color:#888;font-size:20px;cursor:pointer">✕</button></div>
+      <div class="fgroup"><label class="flabel">New Password</label><input class="finput" type="password" placeholder="Choose a password" oninput="formUpdate('newPw',this.value)"/></div>
+      <div id="setupError" style="font-size:11px;color:#f87171;margin-top:-4px;margin-bottom:8px"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px">${btn("Cancel","btn-ghost","closeModal()")}${btn("Set Password","btn-primary","doSetup()")}</div>
+    </div></div>`;
+  }
+
+  else if(activeModal==="addPlayer"){
+    modal=`<div class="overlay" onclick="closeModal()"><div class="modal modal-sm" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2 style="font-size:19px;font-weight:700;letter-spacing:2px;text-transform:uppercase">Add Player</h2><button onclick="closeModal()" style="background:none;border:none;color:#888;font-size:20px;cursor:pointer">✕</button></div>
+      ${fgroup("Discord / Real Name",`<input class="finput" placeholder="e.g. Vash" oninput="formUpdate('np_name',this.value)"/>`)}
+      ${fgroup("In-Game Name (IGN)",`<input class="finput" placeholder="e.g. Vash.R6" oninput="formUpdate('np_ign',this.value)"/>`)}
+      ${fgroup("Rank",fselect("np_rank",RANK_OPTS,newPlayer.rank))}
+      ${sectionLabel("Favorite Operators")}
+      <div class="grid-2">
+        <div><label class="flabel">⚔ Attackers (pick 2)</label>${opInputs("new","atk",newPlayer.favAttackers)}</div>
+        <div><label class="flabel">🛡 Defenders (pick 2)</label>${opInputs("new","def",newPlayer.favDefenders)}</div>
+      </div>
+      ${fgroup("Stats.cc Profile Link (optional)",`<input class="finput" placeholder="https://stats.cc/siege/..." oninput="formUpdate('np_statsLink',this.value)"/>`)}
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">${btn("Cancel","btn-ghost","closeModal()")}${btn("Add Player","btn-primary","addPlayer()")}</div>
+    </div></div>`;
+  }
+
+  else if(activeModal==="editPlayer"){
+    const p=state.players.find(x=>x.id===editPlayerForm.id);
+    modal=`<div class="overlay" onclick="closeModal()"><div class="modal modal-sm" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2 style="font-size:19px;font-weight:700;letter-spacing:2px;text-transform:uppercase">Edit Player</h2><button onclick="closeModal()" style="background:none;border:none;color:#888;font-size:20px;cursor:pointer">✕</button></div>
+      ${fgroup("Discord / Real Name",`<input class="finput" value="${escHtml(editPlayerForm.name)}" oninput="formUpdate('ep_name',this.value)"/>`)}
+      ${fgroup("In-Game Name (IGN)",`<input class="finput" value="${escHtml(editPlayerForm.ign)}" oninput="formUpdate('ep_ign',this.value)"/>`)}
+      ${fgroup("Rank — changing this saves rank history",fselect("ep_rank",RANK_OPTS,editPlayerForm.rank))}
+      ${p&&p.rankHistory&&p.rankHistory.length?`${sectionLabel("Rank History")}<div style="margin-bottom:12px">${[...p.rankHistory].reverse().map(rh=>`<div class="rank-history-line">${rankChip(rh.rank)}<span style="color:#444">→</span><span style="color:#555;font-size:10px">${new Date(rh.changedAt).toLocaleDateString()}</span></div>`).join("")}</div>`:""}
+      ${sectionLabel("Favorite Operators")}
+      <div class="grid-2">
+        <div><label class="flabel">⚔ Attackers (pick 2)</label>${opInputs("edit","atk",editPlayerForm.favAttackers)}</div>
+        <div><label class="flabel">🛡 Defenders (pick 2)</label>${opInputs("edit","def",editPlayerForm.favDefenders)}</div>
+      </div>
+      ${fgroup("Stats.cc Profile Link",`<input class="finput" value="${escHtml(editPlayerForm.statsLink)}" placeholder="https://stats.cc/siege/..." oninput="formUpdate('ep_statsLink',this.value)"/>`)}
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">${btn("Cancel","btn-ghost","closeModal()")}${btn("Save Changes","btn-primary","saveEditPlayer()")}</div>
+    </div></div>`;
+  }
+
+  else if(activeModal==="tourney"){
+    const seasonOpts=[["","No Season"],...state.seasons.map(s=>[s.id,s.name])];
+    modal=`<div class="overlay" onclick="closeModal()"><div class="modal modal-sm" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2 style="font-size:19px;font-weight:700;letter-spacing:2px;text-transform:uppercase">Add Tournament</h2><button onclick="closeModal()" style="background:none;border:none;color:#888;font-size:20px;cursor:pointer">✕</button></div>
+      ${fgroup("Tournament Name",`<input class="finput" placeholder="e.g. Community Cup #3" oninput="formUpdate('name',this.value)"/>`)}
+      ${fgroup("Date",`<input class="finput" type="date" oninput="formUpdate('date',this.value)"/>`)}
+      ${fgroup("Format",fselect("format",[["5v5","5v5"],["3v3","3v3"],["2v2","2v2"],["1v1","1v1"],["Custom","Custom"]],newTourney.format))}
+      ${fgroup("Season",fselect("season",seasonOpts,newTourney.season))}
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px">${btn("Cancel","btn-ghost","closeModal()")}${btn("Create","btn-primary","addTourney()")}</div>
+    </div></div>`;
+  }
+
+  else if(activeModal==="match"||activeModal==="editMatch"){
+    const isEdit=activeModal==="editMatch";
+    modal=`<div class="overlay" onclick="closeModal()"><div class="modal modal-sm" onclick="event.stopPropagation()" style="max-width:520px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2 style="font-size:19px;font-weight:700;letter-spacing:2px;text-transform:uppercase">${isEdit?"Edit":"Log"} Match Stats</h2><button onclick="closeModal()" style="background:none;border:none;color:#888;font-size:20px;cursor:pointer">✕</button></div>
+      ${state.players.length===0||state.tournaments.length===0?`<div style="color:#888;text-align:center;padding:20px">Add at least one player and tournament first.</div>`:`${matchFormHtml()}<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px">${btn("Cancel","btn-ghost","closeModal()")}${btn(isEdit?"Save Changes":"Log Stats","btn-primary",isEdit?"saveEdit()":"addMatch()")}</div>`}
+    </div></div>`;
+  }
+
+  else if(activeModal==="profile"&&profilePlayerId){
+    const p=state.players.find(x=>x.id===profilePlayerId);
+    if(p){
+      const overall=calcStats(state.matches.filter(m=>m.playerId===profilePlayerId));
+      const byTourney=state.tournaments.map(t=>{
+        const ms=state.matches.filter(m=>m.playerId===profilePlayerId&&m.tournamentId===t.id);
+        if(!ms.length) return null;
+        return {tourney:t,stats:calcStats(ms)};
+      }).filter(Boolean);
+      const rankHistory=(p.rankHistory||[]);
+      const hasOps=(p.favAttackers||[]).some(Boolean)||(p.favDefenders||[]).some(Boolean);
+
+      modal=`<div class="overlay" onclick="closeModal()"><div class="modal modal-lg" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+          <div>
+            <h2 style="font-size:22px;font-weight:700;letter-spacing:2px;text-transform:uppercase">${escHtml(p.ign)}</h2>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap">
+              <span style="font-size:12px;color:#555">${escHtml(p.name)}</span>
+              ${p.rank?rankChip(p.rank):""}
+              ${p.statsLink?`<a href="${escHtml(p.statsLink)}" target="_blank" rel="noopener" style="font-size:10px;color:#ff7800;text-decoration:none;border:1px solid rgba(255,120,0,0.4);border-radius:4px;padding:2px 8px;letter-spacing:1px;font-weight:700" onclick="event.stopPropagation()">⬡ VIEW ON STATS.CC ↗</a>`:""}
+            </div>
+          </div>
+          <button onclick="closeModal()" style="background:none;border:none;color:#888;font-size:20px;cursor:pointer">✕</button>
+        </div>
+        ${hasOps?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">${(p.favAttackers||[]).filter(Boolean).map(o=>`<span class="op-tag atk">⚔ ${escHtml(o)}</span>`).join("")}${(p.favDefenders||[]).filter(Boolean).map(o=>`<span class="op-tag def">🛡 ${escHtml(o)}</span>`).join("")}</div>`:""}
+        <div style="background:rgba(255,120,0,0.06);border:1px solid rgba(255,120,0,0.2);border-radius:8px;padding:14px 18px;margin-bottom:16px">
+          <div style="font-size:10px;color:#ff7800;letter-spacing:3px;text-transform:uppercase;font-weight:700;margin-bottom:12px">OVERALL · ${overall.gamesPlayed}G · ${overall.totalRounds}R</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">${badge("K/D",overall.kd,true)}${badge("KOST",overall.kost!=null?overall.kost+"%":"—")}${badge("Kills",overall.kills)}${badge("Deaths",overall.deaths)}${badge("Assists",overall.assists)}${badge("Plants",overall.plants)}${badge("Defuses",overall.defuses)}${badge("Clutches",overall.clutches)}${badge("EK",overall.entryKills)}${badge("ED",overall.entryDeaths)}${badge("W/L",overall.wins+"/"+overall.losses)}</div>
+        </div>
+        ${byTourney.length>=2?`${sectionLabel("K/D Performance Over Time")}<div class="chart-wrap">${perfChartSVG(profilePlayerId)}</div>`:""}
+        ${rankHistory.length?`${sectionLabel("Rank History")}<div style="margin-bottom:16px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:8px;padding:10px 14px">${[...rankHistory].reverse().map(rh=>`<div class="rank-history-line">${rankChip(rh.rank)}<span style="color:#444;font-size:12px">→ changed</span><span style="color:#555;font-size:10px;font-family:'Share Tech Mono'">${new Date(rh.changedAt).toLocaleDateString()}</span></div>`).join("")}</div>`:""}
+        ${byTourney.length===0?`<div style="color:#444;text-align:center;padding:20px">No tournament stats yet.</div>`:`${sectionLabel("Per Tournament")}<div style="display:flex;flex-direction:column;gap:10px">${byTourney.map(({tourney,stats})=>{
+          const mvp=calcMVP(tourney.id);
+          const isMVP=mvp&&mvp.player.id===profilePlayerId;
+          return `<div style="background:#1a1a1a;border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:14px 16px${isMVP?";border-color:rgba(255,180,0,0.3)":""}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <div><div style="font-size:15px;font-weight:700">${escHtml(tourney.name)}${isMVP?" 🏅":""}</div><div style="font-size:10px;color:#555;letter-spacing:1px">${tourney.format} · ${tourney.date||"No date"} · ${stats.gamesPlayed}G</div></div>
+              <div style="font-size:12px;font-weight:700;color:${stats.wins>stats.losses?"#4ade80":stats.wins<stats.losses?"#f87171":"#aaa"}">${stats.wins}W / ${stats.losses}L</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">${badge("K/D",stats.kd,true)}${badge("KOST",stats.kost!=null?stats.kost+"%":"—")}${badge("Kills",stats.kills)}${badge("Deaths",stats.deaths)}${badge("Plants",stats.plants)}${badge("Defuses",stats.defuses)}${badge("Clutches",stats.clutches)}${badge("EK",stats.entryKills)}</div>
+          </div>`;
+        }).join("")}</div>`}
+      </div></div>`;
+    }
+  }
+
+  else if(activeModal==="seasons"){
+    const currentSeason=state.seasons.find(s=>s.current);
+    modal=`<div class="overlay" onclick="closeModal()"><div class="modal modal-lg" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2 style="font-size:19px;font-weight:700;letter-spacing:2px;text-transform:uppercase">Season Management</h2><button onclick="closeModal()" style="background:none;border:none;color:#888;font-size:20px;cursor:pointer">✕</button></div>
+      ${sectionLabel("Create New Season")}
+      <div class="grid-3" style="margin-bottom:10px">
+        <div class="fgroup"><label class="flabel">Season Name</label><input class="finput" placeholder="e.g. Season 3" oninput="formUpdate('ns_name',this.value)"/></div>
+        <div class="fgroup"><label class="flabel">Start Date</label><input class="finput" type="date" oninput="formUpdate('ns_startDate',this.value)"/></div>
+        <div class="fgroup"><label class="flabel">End Date</label><input class="finput" type="date" oninput="formUpdate('ns_endDate',this.value)"/></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <input type="checkbox" id="ns_current" onchange="newSeason.current=this.checked" style="accent-color:#ff7800"/>
+        <label for="ns_current" style="font-size:12px;color:#888;cursor:pointer">Mark as current season</label>
+      </div>
+      ${btn("Create Season","btn-primary","addSeason()")}
+      ${sectionLabel("All Seasons")}
+      ${state.seasons.length===0?`<div style="color:#444;text-align:center;padding:20px;font-size:12px">No seasons created yet.</div>`:`<div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">${state.seasons.map(s=>{
+        const tourneyCount=state.tournaments.filter(t=>t.season===s.id).length;
+        return `<div style="background:#1a1a1a;border:1px solid ${s.current?"rgba(139,92,246,0.4)":"rgba(255,255,255,0.07)"};border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:12px">
+          <div style="flex:1">
+            <div style="font-size:15px;font-weight:700">${escHtml(s.name)}${s.current?` <span class="season-tag">CURRENT</span>`:""}</div>
+            <div style="font-size:10px;color:#555;margin-top:2px">${s.startDate||"?"} → ${s.endDate||"?"} · ${tourneyCount} tournament${tourneyCount!==1?"s":""}</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            ${!s.current?btn("Set Current","btn-ghost btn-sm",`setCurrentSeason('${s.id}')`):""}
+            <button onclick="deleteSeason('${s.id}')" style="background:none;border:none;color:#333;cursor:pointer;font-size:14px">✕</button>
+          </div>
+        </div>`;
+      }).join("")}</div>`}
+    </div></div>`;
+  }
+
+  else if(activeModal==="importExport"){
+    const exportJson=JSON.stringify(state,null,2);
+    modal=`<div class="overlay" onclick="closeModal()"><div class="modal modal-lg" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h2 style="font-size:19px;font-weight:700;letter-spacing:2px;text-transform:uppercase">Import / Export</h2><button onclick="closeModal()" style="background:none;border:none;color:#888;font-size:20px;cursor:pointer">✕</button></div>
+      ${sectionLabel("Export — Copy your data")}
+      <div style="font-size:12px;color:#888;margin-bottom:10px">Click the box and press Ctrl+A then Ctrl+C to copy all data.</div>
+      <textarea readonly onclick="this.select()" style="width:100%;height:100px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:10px 12px;color:#aaa;font-size:11px;font-family:monospace;outline:none;resize:none;box-sizing:border-box">${escHtml(exportJson)}</textarea>
+      ${sectionLabel("Import — Paste data")}
+      <div style="font-size:12px;color:#888;margin-bottom:10px">Paste exported JSON below. <span style="color:#f87171">This overwrites all current data.</span></div>
+      <textarea id="importTextArea" placeholder="Paste JSON here..." oninput="formUpdate('importTextArea',this.value)" style="width:100%;height:100px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:6px;padding:10px 12px;color:#fff;font-size:11px;font-family:monospace;outline:none;resize:vertical;box-sizing:border-box"></textarea>
+      <div id="importError" style="font-size:11px;color:#f87171;margin-top:6px"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">${btn("Cancel","btn-ghost","closeModal()")}${btn("Overwrite & Import","btn-danger","doImport()")}</div>
+    </div></div>`;
+  }
+
+  app.innerHTML=datalists+header+tabs+`<div style="padding:22px 24px;max-width:1240px;margin:0 auto">${content}</div>`+modal;
+  app.classList.add("ready");
+}
+
+// ── Init ─────────────────────────────────────────────────────
+(async()=>{
+  await loadData();
+  render();
+  listenLive();
+})();
+</script>
+
+<div id="app">
+  <div style="display:flex;align-items:center;justify-content:center;min-height:100vh;color:#ff7800;font-family:Rajdhani,sans-serif;font-size:22px;letter-spacing:3px">LOADING...</div>
+</div>
+</body>
+</html>
